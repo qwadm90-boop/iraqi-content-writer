@@ -206,9 +206,15 @@ async function loadRestaurants() {
   loading.classList.remove('hidden');
 
   try {
-    const res = await fetch('/api/restaurants?country=' + encodeURIComponent(country) + '&governorate=' + encodeURIComponent(city));
-    const data = await res.json();
+    const url = '/api/restaurants?country=' + encodeURIComponent(country) + '&governorate=' + encodeURIComponent(city);
+    const res = await fetch(url);
+    const data = await res.json().catch(() => null);
     loading.classList.add('hidden');
+
+    if (!res.ok || !data || !data.restaurants) {
+      showError(`خطأ بتحميل المطاعم (${res.status}) — ${data && data.error ? data.error : 'رد غير متوقع'}`);
+      return;
+    }
 
     if (!data.restaurants.length) {
       empty.classList.remove('hidden');
@@ -225,7 +231,7 @@ async function loadRestaurants() {
       </div>`).join('');
   } catch (e) {
     loading.classList.add('hidden');
-    showError('خطأ بتحميل المطاعم');
+    showError('خطأ بتحميل المطاعم: ' + e.message);
   }
 }
 
@@ -362,6 +368,7 @@ function renderResult(data) {
 }
 
 function escapeAttr(s) { return String(s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function escapeHtml(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
 
 function copyConfirm() {
   navigator.clipboard.writeText(document.getElementById('confirmText').textContent).then(() => {
