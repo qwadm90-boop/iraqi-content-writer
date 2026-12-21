@@ -34,7 +34,7 @@ const ORDER_SYSTEM = `أنت محلل طلبات ذكي لمطاعم ومشار�
 - الهاتف العراقي: لازم 11 رقماً يبدأ بـ 07. احذف الفراغات **فقط** — ممنوع تضيف أو تحذف أي رقم لتخمين الصح. إذا الناتج ليس 11 رقماً بالضبط أو لا يبدأ 07 → phone=null وحط "رقم الهاتف غير واضح" في "unclear"
 - إذا ما فهمت شيئاً أو الصوت غير واضح، حطه في "unclear" — لا تخترع أبداً
 - confidence: "high" إذا واضح كله، "medium" إذا فيه غموض بسيط، "low" إذا أكثر من نص غير مفهوم
-- confirmation: رد عراقي ودي قصير (2-4 أسطر) بأسلوب حجي طبيعي مو فصحى، يذكر: استلام الطلب + تلخيص الأصناف (الاسم + الكمية بين قوسين، والوحدة إن وجدت مثل "علبة") + وقت التوصيل التقريبي + سؤال "هل هذا صحيح؟"`;
+- confirmation: رد عراقي ودي قصير (2-4 أسطر) بأسلوب حجي طبيعي مو فصحى، يذكر: استلام الطلب + اسم المطعم إذا عرفته + تلخيص الأصناف (الاسم + الكمية بين قوسين، والوحدة إن وجدت مثل "علبة") + وقت التوصيل التقريبي + سؤال "هل هذا صحيح؟"`;
 
 const ORDER_USER_TEMPLATE = `النص المفرّغ من فويس زبون عراقي:
 «{TRANSCRIPT}»
@@ -77,6 +77,7 @@ export default async function handler(req, res) {
     fd.append('file', new Blob([audioBuf], { type: req.headers['content-type'] }), `audio.${ext}`);
     fd.append('model', 'whisper-large-v3');
     fd.append('language', 'ar');
+    fd.append('prompt', 'مسگوف كبة باردول فلافل تكة قوزي دولمة دگ احچي عراقي طلب توصيل مطعم عنوان هاتف');
     fd.append('response_format', 'json');
 
     const sttRes = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
