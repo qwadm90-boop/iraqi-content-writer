@@ -49,6 +49,14 @@
   .transcript { background: rgba(0,0,0,0.25); border-radius: 10px; padding: 14px; margin-top: 15px; font-size: 0.9rem; color: #a8d8ea; line-height: 1.8; }
   .transcript strong { color: #8ecae6; }
   a.back { color: #8ecae6; text-decoration: none; font-size: 0.9rem; }
+  .rest-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); margin-bottom: 10px; cursor: pointer; transition: all 0.2s; }
+  .rest-item:hover { background: rgba(142,202,230,0.15); border-color: #8ecae6; transform: translateX(-3px); }
+  .rest-item .rname { font-size: 1.05rem; font-weight: 700; }
+  .rest-item .rtype { font-size: 0.85rem; color: #a8d8ea; }
+  .rest-item .rgo { font-size: 0.8rem; color: #8ecae6; }
+  .chosen-rest { background: rgba(78,205,196,0.12) !important; border-color: #4ecdc4 !important; }
+  select { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: #fff; font-size: 1rem; outline: none; }
+  select option { background: #16213e; }
 </style>
 </head>
 <body>
@@ -59,8 +67,29 @@
     <p>سجّل فويس الطلب أو ارفعه — ويطلعلك طلب منظم + رد جاهز للزبون</p>
   </header>
 
+  <!-- اختيار الموقع والمطعم -->
+  <div class="card" id="pickerCard">
+    <h2 style="color:#8ecae6;margin-bottom:15px">📍 وين تريد تطلب؟</h2>
+
+    <div class="field"><label>الدولة</label>
+      <select id="countrySel" onchange="onCountryChange()"></select>
+    </div>
+    <div class="field"><label>المحافظة / المدينة</label>
+      <select id="citySel" onchange="loadRestaurants()"></select>
+    </div>
+
+    <div id="restListWrap" class="hidden">
+      <label style="color:#a8d8ea;font-size:0.9rem">المطاعم المتاحة:</label>
+      <div id="restList"></div>
+    </div>
+    <div id="pickerLoading" class="loading hidden"><div class="spinner"></div></div>
+    <div id="pickerEmpty" class="hidden" style="text-align:center;color:#a8d8ea;padding:20px">
+      😔 ماكو مطاعم مسجلة بهالمحافظة بعد —<br>كن أول واحد يسجل: <a href="/register.html" style="color:#4ecdc4">سجل مطعمك</a>
+    </div>
+  </div>
+
   <!-- منطقة التسجيل -->
-  <div class="card" id="recordCard">
+  <div class="card hidden" id="recordCard">
     <div class="rec-area">
       <button id="recBtn" onclick="toggleRec()">🎙️</button>
       <div id="recStatus">اضغط الزر وسجّل فويس الزبون</div>
@@ -120,12 +149,97 @@
 <script>
 // رمز المطعم من الرابط
 const urlParams = new URLSearchParams(location.search);
-const restSlug = urlParams.get('r') || '';
+let restSlug = urlParams.get('r') || '';
 let restaurantName = null;
 
 let mediaRecorder = null;
 let audioChunks = [];
 let recordedBlob = null;
+
+// ===== منطق اختيار الموقع =====
+async function initPicker() {
+  if (restSlug) {
+    // رابط مباشر — نظهر التسجيل مباشرة
+    document.getElementById('pickerCard').classList.add('hidden');
+    document.getElementById('recordCard').classList.remove('hidden');
+    return;
+  }
+  document.getElementById('recordCard').classList.add('hidden');
+  try {
+    const res = await fetch('/api/geo');
+    const geo = await res.json();
+    const cSel = document.getElementById('countrySel');
+    cSel.innerHTML = geo.countries.map(c => `<option ${c === 'العراق' ? 'selected' : ''}>${c}</option>`).join('');
+    await onCountryChange();
+  } catch (e) {
+    showError('ما قدرنا نجيب قائمة الدول — تحقق من الاتصال');
+  }
+}
+
+async function onCountryChange() {
+  const country = document.getElementById('countrySel').value;
+  const cSel = document.getElementById('citySel');
+  cSel.innerHTML = '<option>جاري التحميل...</option>';
+  try {
+    const res = await fetch('/api/geo?country=' + encodeURIComponent(country));
+    const geo = await res.json();
+    cSel.innerHTML = geo.cities.length
+      ? geo.cities.map(c => `<option>${c}</option>`).join('')
+      : '<option value="">اكتب مدينتك (ماكو قائمة)</option>';
+    loadRestaurants();
+  } catch (e) {
+    cSel.innerHTML = '<option value="">مدينتي</option>';
+    loadRestaurants();
+  }
+}
+
+async function loadRestaurants() {
+  const country = document.getElementById('countrySel').value;
+  const city = document.getElementById('citySel').value;
+  const wrap = document.getElementById('restListWrap');
+  const list = document.getElementById('restList');
+  const loading = document.getElementById('pickerLoading');
+  const empty = document.getElementById('pickerEmpty');
+
+  wrap.classList.add('hidden');
+  empty.classList.add('hidden');
+  loading.classList.remove('hidden');
+
+  try {
+    const res = await fetch('/api/restaurants?country=' + encodeURIComponent(country) + '&governorate=' + encodeURIComponent(city));
+    const data = await res.json();
+    loading.classList.add('hidden');
+
+    if (!data.restaurants.length) {
+      empty.classList.remove('hidden');
+      return;
+    }
+    wrap.classList.remove('hidden');
+    list.innerHTML = data.restaurants.map(r => `
+      <div class="rest-item" onclick="chooseRestaurant('${r.slug}','${escapeAttr(r.name)}')">
+        <div>
+          <div class="rname">🍽️ ${escapeHtml(r.name)}</div>
+          <div class="rtype">${escapeHtml(r.type)} ${r.governorate ? '· <span class="rgo">' + escapeHtml(r.governorate) + '</span>' : ''}</div>
+        </div>
+        <div style="font-size:1.3rem">←</div>
+      </div>`).join('');
+  } catch (e) {
+    loading.classList.add('hidden');
+    showError('خطأ بتحميل المطاعم');
+  }
+}
+
+function chooseRestaurant(slug, name) {
+  restSlug = slug;
+  restaurantName = name;
+  document.querySelectorAll('.rest-item').forEach(el => el.classList.remove('chosen-rest'));
+  document.getElementById('pickerCard').classList.add('hidden');
+  document.getElementById('recordCard').classList.remove('hidden');
+  document.getElementById('recStatus').innerHTML = `🏪 طلبك راح لـ <strong style="color:#4ecdc4">${escapeHtml(name)}</strong><br>اضغط الزر وسجّل فويس الزبون`;
+}
+
+// تشغيل الاختيار عند فتح الصفحة
+initPicker();
 
 async function toggleRec() {
   const btn = document.getElementById('recBtn');

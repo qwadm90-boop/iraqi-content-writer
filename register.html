@@ -69,10 +69,16 @@
       <option value="أخرى">✨ أخرى</option>
     </select>
 
-    <div class="step"><div class="step-num">3</div><div><h3>رقم الواتساب (اختياري)</h3><p>للتواصل معك لاحقاً</p></div></div>
+    <div class="step"><div class="step-num">3</div><div><h3>الدولة والمحافظة</h3><p>حتى يوصلك طلبات زبائن منطقتك</p></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <select id="rCountry" onchange="onRegCountryChange()"></select>
+      <select id="rGovernorate"></select>
+    </div>
+
+    <div class="step"><div class="step-num">4</div><div><h3>رقم الواتساب (اختياري)</h3><p>للتواصل معك لاحقاً</p></div></div>
     <input id="rPhone" placeholder="07xxxxxxxxx" dir="ltr" style="text-align:right">
 
-    <div class="step"><div class="step-num">4</div><div><h3>اسمك (اختياري)</h3><p>صاحب المطعم أو المدير</p></div></div>
+    <div class="step"><div class="step-num">5</div><div><h3>اسمك (اختياري)</h3><p>صاحب المطعم أو المدير</p></div></div>
     <input id="rOwner" placeholder="مثال: أحمد">
 
     <button id="regBtn" onclick="register()">🚀 سجّل واحصل على رابطك</button>
@@ -108,11 +114,38 @@
 </div>
 
 <script>
+// تحميل الدول والمدن
+async function initGeo() {
+  try {
+    const res = await fetch('/api/geo');
+    const geo = await res.json();
+    document.getElementById('rCountry').innerHTML = geo.countries.map(c => `<option ${c === 'العراق' ? 'selected' : ''}>${c}</option>`).join('');
+    await onRegCountryChange();
+  } catch (e) {}
+}
+
+async function onRegCountryChange() {
+  const country = document.getElementById('rCountry').value;
+  const sel = document.getElementById('rGovernorate');
+  try {
+    const res = await fetch('/api/geo?country=' + encodeURIComponent(country));
+    const geo = await res.json();
+    sel.innerHTML = geo.cities.length
+      ? geo.cities.map(c => `<option>${c}</option>`).join('')
+      : '<option value="">مدينتي</option>';
+  } catch (e) {
+    sel.innerHTML = '<option value="">مدينتي</option>';
+  }
+}
+initGeo();
+
 async function register() {
   const name = document.getElementById('rName').value.trim();
   const type = document.getElementById('rType').value;
   const phone = document.getElementById('rPhone').value.trim();
   const owner = document.getElementById('rOwner').value.trim();
+  const country = document.getElementById('rCountry').value;
+  const governorate = document.getElementById('rGovernorate').value;
 
   if (!name) { showErr('اكتب اسم مطعمك أولاً'); return; }
 
@@ -124,7 +157,7 @@ async function register() {
     const res = await fetch('/api/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, type, phone, owner })
+      body: JSON.stringify({ name, type, phone, owner, country, governorate })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'خطأ');

@@ -75,6 +75,26 @@
     </div>
 
     <button class="refresh-btn" onclick="loadOrders()">🔄 تحديث</button>
+
+    <!-- تعديل بيانات المطعم -->
+    <div class="card" style="background:rgba(255,255,255,0.07);border-radius:16px;padding:20px;margin-bottom:20px;border:1px solid rgba(255,255,255,0.1)">
+      <h3 style="color:#8ecae6;margin-bottom:15px">⚙️ بيانات مطعمك</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="field"><label>اسم المطعم</label><input id="pName"></div>
+        <div class="field"><label>النوع</label>
+          <select id="pType" style="width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(0,0,0,0.3);color:#fff">
+            <option>مطعم</option><option>مشويات</option><option>وجبات سريعة</option><option>حلويات</option><option>مشروبات</option><option>بقالة/تمور</option><option>أخرى</option>
+          </select>
+        </div>
+        <div class="field"><label>الدولة</label><select id="pCountry" style="width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(0,0,0,0.3);color:#fff"></select></div>
+        <div class="field"><label>المحافظة/المدينة</label><select id="pGovernorate" style="width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(0,0,0,0.3);color:#fff"></select></div>
+        <div class="field"><label>رقم الهاتف</label><input id="pPhone" dir="ltr" style="text-align:right"></div>
+        <div class="field"><label>اسم صاحب المطعم</label><input id="pOwner"></div>
+      </div>
+      <button onclick="saveProfile()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#4ecdc4;color:#0f2027;font-weight:700;cursor:pointer">💾 حفظ التعديلات</button>
+      <div id="profileMsg" style="margin-top:10px;font-size:0.9rem"></div>
+    </div>
+
     <div id="ordersList"></div>
     <div id="emptyState" class="empty hidden">
       <div class="big">📭</div>
@@ -127,6 +147,7 @@ async function loadOrders() {
     if (!res.ok) throw new Error(data.error || 'خطأ');
 
     document.getElementById('restName').textContent = `مطعم ${data.restaurant.name} — ${data.restaurant.type}`;
+    fillProfile(data.restaurant);
     document.getElementById('statTotal').textContent = data.stats.total;
     document.getElementById('statToday').textContent = data.stats.today;
     document.getElementById('statPending').textContent = data.stats.pending;
@@ -206,6 +227,67 @@ async function setStatus(orderId, status) {
     alert('خطأ بالاتصال');
   }
 }
+
+// ===== تعديل الملف =====
+async function initProfileGeo() {
+  try {
+    const res = await fetch('/api/geo');
+    const geo = await res.json();
+    document.getElementById('pCountry').innerHTML = geo.countries.map(c => `<option>${c}</option>`).join('');
+    document.getElementById('pCountry').onchange = loadProfileCities;
+    loadProfileCities();
+  } catch (e) {}
+}
+
+async function loadProfileCities() {
+  const country = document.getElementById('pCountry').value;
+  const sel = document.getElementById('pGovernorate');
+  try {
+    const res = await fetch('/api/geo?country=' + encodeURIComponent(country));
+    const geo = await res.json();
+    const current = sel.dataset.current || '';
+    sel.innerHTML = geo.cities.map(c => `<option ${c === current ? 'selected' : ''}>${c}</option>`).join('') || '<option value="">مدينتي</option>';
+  } catch (e) { sel.innerHTML = '<option value="">مدينتي</option>'; }
+}
+
+function fillProfile(r) {
+  document.getElementById('pName').value = r.name || '';
+  document.getElementById('pType').value = r.type || 'مطعم';
+  document.getElementById('pPhone').value = r.phone || '';
+  document.getElementById('pOwner').value = r.owner || '';
+  const cSel = document.getElementById('pCountry');
+  cSel.value = r.country || 'العراق';
+  cSel.dataset.current = '';
+  loadProfileCities().then(() => {
+    document.getElementById('pGovernorate').value = r.governorate || '';
+  });
+}
+
+async function saveProfile() {
+  const msg = document.getElementById('profileMsg');
+  const body = {
+    name: document.getElementById('pName').value.trim(),
+    type: document.getElementById('pType').value,
+    phone: document.getElementById('pPhone').value.trim(),
+    owner: document.getElementById('pOwner').value.trim(),
+    country: document.getElementById('pCountry').value,
+    governorate: document.getElementById('pGovernorate').value
+  };
+  try {
+    const res = await fetch(`/api/profile?r=${slug}&k=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const d = await res.json();
+    msg.innerHTML = res.ok ? '<span style="color:#2ecc71">✅ انحفظت التعديلات</span>' : `<span style="color:#e63946">${d.error || 'خطأ'}</span>`;
+    if (res.ok) setTimeout(loadOrders, 800);
+  } catch (e) {
+    msg.innerHTML = '<span style="color:#e63946">خطأ بالاتصال</span>';
+  }
+}
+
+initProfileGeo();
 
 function escapeHtml(s) {
   const d = document.createElement('div');

@@ -28,7 +28,11 @@ export default async function handler(req, res) {
       const orders = (ordersMap[slug] || []).slice().reverse(); // الأحدث أولاً
 
       return res.status(200).json({
-        restaurant: { name: restaurant.name, type: restaurant.type },
+        restaurant: {
+          name: restaurant.name, type: restaurant.type,
+          phone: restaurant.phone, owner: restaurant.owner,
+          country: restaurant.country, governorate: restaurant.governorate
+        },
         orders,
         stats: {
           total: orders.length,
