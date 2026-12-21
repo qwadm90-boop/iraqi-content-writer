@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سجّل مطعمك — سماعة</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); min-height: 100vh; color: #fff; padding: 20px; }
+  .container { max-width: 560px; margin: 0 auto; }
+  header { text-align: center; padding: 35px 0 25px; }
+  .logo { font-size: 2.2rem; margin-bottom: 8px; }
+  header h1 { font-size: 1.6rem; margin-bottom: 8px; }
+  header p { color: #a8d8ea; }
+  .card { background: rgba(255,255,255,0.08); backdrop-filter: blur(10px); border-radius: 18px; padding: 30px; border: 1px solid rgba(255,255,255,0.1); }
+  .step { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .step-num { width: 34px; height: 34px; border-radius: 50%; background: #4ecdc4; color: #0f2027; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; }
+  .step h3 { font-size: 1rem; color: #fff; }
+  .step p { font-size: 0.85rem; color: #a8d8ea; }
+  label { display: block; margin-bottom: 6px; font-weight: 600; color: #a8d8ea; font-size: 0.95rem; }
+  input, select { width: 100%; padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: #fff; font-size: 1rem; margin-bottom: 16px; outline: none; transition: border 0.3s; }
+  input:focus, select:focus { border-color: #4ecdc4; }
+  select option { background: #203a43; }
+  button { width: 100%; padding: 16px; border: none; border-radius: 12px; background: linear-gradient(90deg, #4ecdc4, #44a08d); color: #0f2027; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: transform 0.2s; margin-top: 8px; }
+  button:hover { transform: translateY(-2px); }
+  button:disabled { opacity: 0.6; cursor: wait; transform: none; }
+  .success { text-align: center; }
+  .success .big { font-size: 3rem; margin-bottom: 10px; }
+  .link-box { background: rgba(0,0,0,0.3); border-radius: 12px; padding: 16px; margin: 18px 0; word-break: break-all; direction: ltr; text-align: left; font-family: monospace; color: #4ecdc4; position: relative; }
+  .copy-btn { position: absolute; top: 10px; left: 10px; background: rgba(78,205,196,0.2); color: #4ecdc4; border: 1px solid #4ecdc4; padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-family: inherit; width: auto; margin: 0; }
+  .qr { margin: 20px auto; background: #fff; padding: 15px; border-radius: 16px; display: inline-block; }
+  .qr img { display: block; width: 180px; height: 180px; }
+  .hint { font-size: 0.85rem; color: #a8d8ea; line-height: 1.8; text-align: right; margin: 15px 0; }
+  .danger-zone { margin-top: 25px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.15); }
+  .danger-zone p { font-size: 0.85rem; color: #ffb4b4; margin-bottom: 10px; }
+  .error { background: rgba(230,57,70,0.15); border: 1px solid rgba(230,57,70,0.4); color: #ffb4b4; padding: 14px; border-radius: 10px; margin-top: 12px; }
+  .hidden { display: none; }
+  .features { display: flex; gap: 10px; margin: 20px 0; flex-wrap: wrap; justify-content: center; }
+  .feat { background: rgba(78,205,196,0.1); border: 1px solid rgba(78,205,196,0.3); padding: 8px 16px; border-radius: 20px; font-size: 0.85rem; color: #a8d8ea; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">🎙️</div>
+    <h1>سماعة — لفويس الزبون يصير طلب</h1>
+    <p>سجّل مطعمك بـ 30 ثانية وخذ رابطك الخاص</p>
+  </header>
+
+  <div class="features">
+    <div class="feat">✅ بدون تطبيق للزبون</div>
+    <div class="feat">✅ يفهم اللهجة العراقية</div>
+    <div class="feat">✅ مجاني للتجربة</div>
+  </div>
+
+  <!-- نموذج التسجيل -->
+  <div class="card" id="formCard">
+    <div class="step"><div class="step-num">1</div><div><h3>شنو اسم مطعمك؟</h3><p>الاسم اللي الزبائن يعرفونه</p></div></div>
+    <input id="rName" placeholder="مثال: مطعم الأصيل">
+
+    <div class="step"><div class="step-num">2</div><div><h3>نوع المطعم</h3><p>شنو تقدمون؟</p></div></div>
+    <select id="rType">
+      <option value="مطعم">🍽️ مطعم</option>
+      <option value="مشويات">🔥 مشويات</option>
+      <option value="وجبات سريعة">🍔 وجبات سريعة</option>
+      <option value="حلويات">🍰 حلويات</option>
+      <option value="مشروبات">🥤 مشروبات</option>
+      <option value="بقالة/تمور">🛒 بقالة وتمور</option>
+      <option value="أخرى">✨ أخرى</option>
+    </select>
+
+    <div class="step"><div class="step-num">3</div><div><h3>رقم الواتساب (اختياري)</h3><p>للتواصل معك لاحقاً</p></div></div>
+    <input id="rPhone" placeholder="07xxxxxxxxx" dir="ltr" style="text-align:right">
+
+    <div class="step"><div class="step-num">4</div><div><h3>اسمك (اختياري)</h3><p>صاحب المطعم أو المدير</p></div></div>
+    <input id="rOwner" placeholder="مثال: أحمد">
+
+    <button id="regBtn" onclick="register()">🚀 سجّل واحصل على رابطك</button>
+    <div id="errorBox"></div>
+  </div>
+
+  <!-- نتيجة التسجيل -->
+  <div class="card success hidden" id="successCard">
+    <div class="big">🎉</div>
+    <h2 style="color:#4ecdc4;margin-bottom:8px">مطعمك مسجل!</h2>
+    <p style="color:#a8d8ea;margin-bottom:5px">هذا رابط طلباتك — شاركه مع الزبائن:</p>
+
+    <div class="link-box" id="orderLinkBox">
+      <button class="copy-btn" onclick="copyText('orderLinkBox')">📋 انسخ</button>
+      <span id="orderLink"></span>
+    </div>
+
+    <div class="qr"><img id="qrImg" alt="QR"></div>
+    <p class="hint">اطبع الـ QR وحطه على المنيو/البوابة/الطاولة — الزبون يصوّره ويطلب مباشرة</p>
+
+    <div class="danger-zone">
+      <p>⚠️ لوحة تحكمك (خاصة — لا تشاركها):</p>
+      <div class="link-box" id="dashLinkBox" style="direction:ltr;text-align:left">
+        <button class="copy-btn" onclick="copyText('dashLinkBox')">📋 انسخ</button>
+        <span id="dashLink"></span>
+      </div>
+      <p style="margin-top:8px">احفظ المفتاح هذا أيضاً: <strong id="keyText" style="color:#f1c40f"></strong></p>
+      <p class="hint" style="color:#ffb4b4">إذا ضاع الرابط، ترجعله من هنا — بس لازم المفتاح</p>
+    </div>
+
+    <button onclick="location.href='/'" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.2)">→ للصفحة الرئيسية</button>
+  </div>
+</div>
+
+<script>
+async function register() {
+  const name = document.getElementById('rName').value.trim();
+  const type = document.getElementById('rType').value;
+  const phone = document.getElementById('rPhone').value.trim();
+  const owner = document.getElementById('rOwner').value.trim();
+
+  if (!name) { showErr('اكتب اسم مطعمك أولاً'); return; }
+
+  const btn = document.getElementById('regBtn');
+  btn.disabled = true;
+  btn.textContent = 'جاري التسجيل... ⏳';
+
+  try {
+    const res = await fetch('/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, type, phone, owner })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'خطأ');
+
+    document.getElementById('formCard').classList.add('hidden');
+    document.getElementById('successCard').classList.remove('hidden');
+    document.getElementById('orderLink').textContent = data.orderLink;
+    document.getElementById('dashLink').textContent = data.dashboardLink;
+    document.getElementById('keyText').textContent = data.key;
+    document.getElementById('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(data.orderLink);
+  } catch (e) {
+    showErr('صار خطأ: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🚀 سجّل واحصل على رابطك';
+  }
+}
+
+function copyText(id) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => alert('انحفظ في الحافظة'));
+}
+
+function showErr(msg) {
+  document.getElementById('errorBox').innerHTML = `<div class="error">${msg}</div>`;
+}
+</script>
+</body>
+</html>

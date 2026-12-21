@@ -84,6 +84,7 @@
 
   <!-- النتيجة -->
   <div class="card hidden" id="resultCard">
+    <div id="restBanner" style="display:none;background:rgba(78,205,196,0.12);border:1px solid #4ecdc4;color:#4ecdc4;padding:10px 15px;border-radius:10px;margin-bottom:15px;font-size:0.95rem"></div>
     <h2>📋 الطلب المفهوم</h2>
     <div id="confBadge"></div>
     <div id="warnBox"></div>
@@ -117,6 +118,11 @@
 </div>
 
 <script>
+// رمز المطعم من الرابط
+const urlParams = new URLSearchParams(location.search);
+const restSlug = urlParams.get('r') || '';
+let restaurantName = null;
+
 let mediaRecorder = null;
 let audioChunks = [];
 let recordedBlob = null;
@@ -186,7 +192,7 @@ async function processAudio(blob) {
   document.getElementById('errorBox').innerHTML = '';
 
   try {
-    const res = await fetch('/api/order', {
+    const res = await fetch('/api/order' + (restSlug ? '?r=' + restSlug : ''), {
       method: 'POST',
       headers: { 'Content-Type': blob.type || 'audio/webm' },
       body: blob
@@ -205,6 +211,13 @@ async function processAudio(blob) {
 function renderResult(data) {
   document.getElementById('resultCard').classList.remove('hidden');
   document.getElementById('recordCard').classList.add('hidden');
+
+  // شريط المطعم
+  const restBanner = document.getElementById('restBanner');
+  if (data.restaurant && data.restaurant.name) {
+    restBanner.innerHTML = `🏪 الطلب راح لـ: <strong>${escapeHtml(data.restaurant.name)}</strong> — انحفظ بلوحة المطعم`;
+    restBanner.style.display = 'block';
+  }
 
   const conf = data.order?.confidence || 'low';
   const badgeMap = { high: '✅ واضح', medium: '⚠️ يحتاج مراجعة', low: '❌ غير واضح' };

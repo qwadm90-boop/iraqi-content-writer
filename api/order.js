@@ -1,3 +1,5 @@
+import { getRestaurants, getOrders, saveOrders } from './lib/store.js';
+
 const ORDER_SYSTEM = `أنت محلل طلبات ذكي لمطاعم ومشاريع التوصيل في العراق.
 
 قاموس الأرقام العراقية:
@@ -71,6 +73,22 @@ export default async function handler(req, res) {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
     return res.status(500).json({ error: 'GROQ_API_KEY غير موجود' });
+  }
+
+  // رمز المطعم (اختياري — إذا موجود ينحفظ الطلب بلوحته)
+  const slug = req.query.r || null;
+  let restaurant = null;
+  if (slug) {
+    try {
+      const restaurants = await getRestaurants();
+      restaurant = restaurants[slug] || null;
+      if (!restaurant) {
+        return res.status(404).json({ error: 'المطعم غير موجود — تأكد من الرابط' });
+      }
+    } catch (e) {
+      // إذا المخزن تعطّل نكمل بدون حفظ بدل ما نفشل الطلب
+      restaurant = null;
+    }
   }
 
   // 1) اقرأ الصوت الخام من الـ body
@@ -172,10 +190,34 @@ export default async function handler(req, res) {
       }
     }
 
+    // حفظ الطلب عند وجود مطعم مسجل — لا نوقف الطلب إذا فشل الحفظ
+    let orderId = null;
+    if (restaurant) {
+      try {
+        const ordersMap = await getOrders();
+        const list = ordersMap[slug] || [];
+        orderId = 'ord-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        list.push({
+          id: orderId,
+          status: 'new',
+          createdAt: new Date().toISOString(),
+          transcript,
+          order: parsed.order || parsed,
+          confirmation: parsed.confirmation || ''
+        });
+        ordersMap[slug] = list.slice(-100); // آخر 100 طلب فقط
+        await saveOrders(ordersMap);
+      } catch (e) {
+        orderId = null; // الطلب انحلل بس ما انحفظ — نرجع النتيجة عادي
+      }
+    }
+
     return res.status(200).json({
       transcript,
       order: parsed.order || parsed,
-      confirmation: parsed.confirmation || ''
+      confirmation: parsed.confirmation || '',
+      orderId,
+      restaurant: restaurant ? { name: restaurant.name } : null
     });
   } catch (err) {
     return res.status(500).json({ error: 'فشل الاتصال: ' + err.message });

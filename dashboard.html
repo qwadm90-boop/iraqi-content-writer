@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة الطلبات — سماعة</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); min-height: 100vh; color: #fff; padding: 20px; }
+  .container { max-width: 800px; margin: 0 auto; }
+  header { text-align: center; padding: 20px 0; }
+  header h1 { font-size: 1.5rem; }
+  header .rest-name { color: #4ecdc4; font-size: 1.2rem; margin-top: 6px; }
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin: 20px 0; }
+  .stat { background: rgba(255,255,255,0.07); border-radius: 14px; padding: 18px; text-align: center; border: 1px solid rgba(255,255,255,0.1); }
+  .stat .num { font-size: 1.8rem; font-weight: 800; color: #4ecdc4; }
+  .stat .lbl { font-size: 0.85rem; color: #a8d8ea; margin-top: 4px; }
+  .order-card { background: rgba(255,255,255,0.07); backdrop-filter: blur(10px); border-radius: 16px; padding: 20px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.1); border-right: 4px solid #4ecdc4; }
+  .order-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+  .order-time { color: #a8d8ea; font-size: 0.85rem; }
+  .status-badge { padding: 5px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; }
+  .st-new { background: rgba(241,196,15,0.2); color: #f1c40f; border: 1px solid #f1c40f; }
+  .st-confirmed { background: rgba(52,152,219,0.2); color: #52b6f5; border: 1px solid #52b6f5; }
+  .st-out_for_delivery { background: rgba(155,89,182,0.2); color: #bb8fce; border: 1px solid #bb8fce; }
+  .st-delivered { background: rgba(46,204,113,0.2); color: #2ecc71; border: 1px solid #2ecc71; }
+  .st-cancelled { background: rgba(230,57,70,0.2); color: #e63946; border: 1px solid #e63946; }
+  .items-list { margin: 10px 0; }
+  .item-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 1rem; }
+  .item-row .qty { color: #4ecdc4; font-weight: 700; }
+  .item-row .note { color: #f1c40f; font-size: 0.85rem; }
+  .customer-info { display: flex; gap: 15px; flex-wrap: wrap; margin: 10px 0; font-size: 0.9rem; color: #a8d8ea; }
+  .customer-info a { color: #4ecdc4; }
+  .transcript-box { background: rgba(0,0,0,0.3); border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 0.85rem; color: #a8d8ea; line-height: 1.7; }
+  .transcript-box strong { color: #4ecdc4; }
+  .actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .actions button { padding: 9px 18px; border-radius: 8px; border: none; cursor: pointer; font-size: 0.88rem; font-weight: 600; }
+  .btn-confirm { background: rgba(52,152,219,0.25); color: #52b6f5; border: 1px solid #52b6f5 !important; }
+  .btn-deliver { background: rgba(46,204,113,0.25); color: #2ecc71; border: 1px solid #2ecc71 !important; }
+  .btn-cancel { background: rgba(230,57,70,0.15); color: #e63946; border: 1px solid #e63946 !important; }
+  .btn-reset { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2) !important; }
+  .empty { text-align: center; padding: 60px 20px; color: #a8d8ea; }
+  .empty .big { font-size: 3rem; margin-bottom: 15px; }
+  .loading { text-align: center; padding: 50px; color: #a8d8ea; }
+  .spinner { display: inline-block; width: 36px; height: 36px; border: 3px solid rgba(255,255,255,0.2); border-top-color: #4ecdc4; border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-box { background: rgba(230,57,70,0.15); border: 1px solid rgba(230,57,70,0.4); color: #ffb4b4; padding: 15px; border-radius: 10px; margin: 15px 0; }
+  .login-box { max-width: 400px; margin: 80px auto; text-align: center; }
+  .login-box input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: #fff; font-size: 1.1rem; text-align: center; margin: 15px 0; }
+  .refresh-btn { position: absolute; top: 20px; left: 20px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px 18px; border-radius: 8px; cursor: pointer; }
+  .conf-high { color: #2ecc71; } .conf-medium { color: #f1c40f; } .conf-low { color: #e63946; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🎙️ سماعة — لوحة الطلبات</h1>
+    <div class="rest-name" id="restName">...</div>
+  </header>
+
+  <!-- شاشة الدخول -->
+  <div class="card login-box hidden" id="loginCard" style="background:rgba(255,255,255,0.08);border-radius:18px;padding:30px;">
+    <h2>🔐 أدخل مفتاح لوحة التحكم</h2>
+    <p style="color:#a8d8ea;font-size:0.9rem;margin:10px 0">المفتاح طلعلك بعد التسجيل</p>
+    <input id="keyInput" placeholder="المفتاح" dir="ltr">
+    <button onclick="login()">دخول</button>
+    <div id="loginError"></div>
+  </div>
+
+  <!-- المحتوى -->
+  <div id="mainContent" class="hidden">
+    <div class="stats">
+      <div class="stat"><div class="num" id="statTotal">0</div><div class="lbl">كل الطلبات</div></div>
+      <div class="stat"><div class="num" id="statToday">0</div><div class="lbl">طلبات اليوم</div></div>
+      <div class="stat"><div class="num" id="statPending">0</div><div class="lbl">جديدة بانتظارك</div></div>
+    </div>
+
+    <button class="refresh-btn" onclick="loadOrders()">🔄 تحديث</button>
+    <div id="ordersList"></div>
+    <div id="emptyState" class="empty hidden">
+      <div class="big">📭</div>
+      <h3>ماكو طلبات بعد</h3>
+      <p>شارك رابط طلباتك مع الزبائن — أول فويس راح يظهر هنا</p>
+      <p id="shareLink" style="margin-top:15px;color:#4ecdc4;word-break:break-all;font-family:monospace" dir="ltr"></p>
+    </div>
+  </div>
+
+  <div class="loading" id="loading"><div class="spinner"></div><p style="margin-top:15px">جاري التحميل...</p></div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const slug = params.get('r');
+const keyParam = params.get('k');
+let apiKey = keyParam || localStorage.getItem('samaa_key_' + slug) || '';
+
+const STATUS_AR = {
+  new: '🆕 جديد',
+  confirmed: '✅ مؤكد',
+  out_for_delivery: '🛵 بالطريق',
+  delivered: '🎉 تم التوصيل',
+  cancelled: '❌ ملغي'
+};
+
+async function login() {
+  const k = document.getElementById('keyInput').value.trim();
+  if (!k) return;
+  apiKey = k;
+  localStorage.setItem('samaa_key_' + slug, k);
+  document.getElementById('loginCard').classList.add('hidden');
+  loadOrders();
+}
+
+async function loadOrders() {
+  document.getElementById('loading').classList.remove('hidden');
+  document.getElementById('mainContent').classList.add('hidden');
+  document.getElementById('loginCard').classList.add('hidden');
+
+  try {
+    const res = await fetch(`/api/orders?r=${slug}&k=${apiKey}`);
+    const data = await res.json();
+
+    if (res.status === 403) {
+      document.getElementById('loginCard').classList.remove('hidden');
+      document.getElementById('loginError').innerHTML = '<div class="error-box">مفتاح غلط — تأكد منه</div>';
+      return;
+    }
+    if (!res.ok) throw new Error(data.error || 'خطأ');
+
+    document.getElementById('restName').textContent = `مطعم ${data.restaurant.name} — ${data.restaurant.type}`;
+    document.getElementById('statTotal').textContent = data.stats.total;
+    document.getElementById('statToday').textContent = data.stats.today;
+    document.getElementById('statPending').textContent = data.stats.pending;
+
+    const list = document.getElementById('ordersList');
+    list.innerHTML = '';
+
+    if (!data.orders.length) {
+      document.getElementById('emptyState').classList.remove('hidden');
+      document.getElementById('shareLink').textContent = `${location.origin}/order.html?r=${slug}`;
+    } else {
+      document.getElementById('emptyState').classList.add('hidden');
+      data.orders.forEach(o => list.appendChild(renderOrder(o)));
+    }
+
+    document.getElementById('mainContent').classList.remove('hidden');
+  } catch (e) {
+    document.getElementById('mainContent').classList.add('hidden');
+    document.getElementById('loginCard').classList.remove('hidden');
+    document.getElementById('loginError').innerHTML = `<div class="error-box">${e.message}</div>`;
+  } finally {
+    document.getElementById('loading').classList.add('hidden');
+  }
+}
+
+function renderOrder(o) {
+  const card = document.createElement('div');
+  card.className = 'order-card';
+  const order = o.order || {};
+  const conf = order.confidence || 'low';
+  const time = o.createdAt ? new Date(o.createdAt).toLocaleString('ar-IQ', { dateStyle: 'short', timeStyle: 'short' }) : '';
+
+  const itemsHtml = (order.items || []).map(it => `
+    <div class="item-row">
+      <span>${escapeHtml(it.name)} ${it.notes ? `<span class="note">(${escapeHtml(it.notes)})</span>` : ''}</span>
+      <span class="qty">× ${it.quantity}${it.unit ? ' ' + escapeHtml(it.unit) : ''}</span>
+    </div>`).join('');
+
+  card.innerHTML = `
+    <div class="order-head">
+      <span class="order-time">🕐 ${time}</span>
+      <span class="status-badge st-${o.status || 'new'}">${STATUS_AR[o.status] || o.status}</span>
+    </div>
+    <div class="items-list">${itemsHtml}</div>
+    <div class="customer-info">
+      ${order.customer_name ? `<span>👤 ${escapeHtml(order.customer_name)}</span>` : ''}
+      ${order.phone ? `<span>📞 <a href="tel:${order.phone}">${order.phone}</a></span>` : ''}
+      ${order.address ? `<span>📍 ${escapeHtml(order.address)}</span>` : ''}
+      <span class="${'conf-' + conf}">ثقة: ${conf === 'high' ? '✅' : conf === 'medium' ? '⚠️' : '❌'}</span>
+    </div>
+    ${(order.unclear || []).length ? `<div class="warn" style="color:#f1c40f;font-size:0.85rem;margin:8px 0">⚠️ ${order.unclear.join('، ')}</div>` : ''}
+    <div class="transcript-box"><strong>🎙️ النص المسموع:</strong><br>${escapeHtml(o.transcript || '')}</div>
+    <div class="actions">
+      ${o.status !== 'confirmed' ? `<button class="btn-confirm" onclick="setStatus('${o.id}','confirmed')">✅ تأكيد</button>` : ''}
+      ${o.status !== 'out_for_delivery' ? `<button class="btn-deliver" onclick="setStatus('${o.id}','out_for_delivery')">🛵 بالطريق</button>` : ''}
+      ${o.status !== 'delivered' ? `<button class="btn-deliver" onclick="setStatus('${o.id}','delivered')" style="background:rgba(46,204,113,0.4)">🎉 تم التوصيل</button>` : ''}
+      ${o.status !== 'new' ? `<button class="btn-reset" onclick="setStatus('${o.id}','new')">↩️ جديد</button>` : ''}
+      ${o.status !== 'cancelled' ? `<button class="btn-cancel" onclick="setStatus('${o.id}','cancelled')">❌ إلغاء</button>` : ''}
+    </div>`;
+  return card;
+}
+
+async function setStatus(orderId, status) {
+  try {
+    const res = await fetch(`/api/orders?r=${slug}&k=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId, status })
+    });
+    if (!res.ok) {
+      const d = await res.json();
+      alert(d.error || 'خطأ');
+      return;
+    }
+    loadOrders();
+  } catch (e) {
+    alert('خطأ بالاتصال');
+  }
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s || '';
+  return d.innerHTML;
+}
+
+// بدء التشغيل
+if (apiKey) loadOrders();
+else {
+  document.getElementById('loading').classList.add('hidden');
+  document.getElementById('loginCard').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
