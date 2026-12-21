@@ -2,4 +2,11 @@ API.txt
 github-token.txt
 vercel-token.txt
 .vercel
-test-output.txt
+.env*.local
+test*
+*.mp3
+order_*.json
+raw*.json
+trans.json
+pl*.json
+node_modules
