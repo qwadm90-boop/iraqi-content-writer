@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كاتب المحتوى العراقي — منشورات بلهجة عراقية خالصة</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); min-height: 100vh; color: #fff; padding: 20px; }
+  .container { max-width: 800px; margin: 0 auto; }
+  header { text-align: center; padding: 30px 0 20px; }
+  header h1 { font-size: 2rem; margin-bottom: 10px; }
+  header p { color: #a8d8ea; font-size: 1.1rem; }
+  .card { background: rgba(255,255,255,0.08); backdrop-filter: blur(10px); border-radius: 16px; padding: 25px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.1); }
+  label { display: block; margin-bottom: 8px; font-weight: 600; color: #a8d8ea; }
+  input, select, textarea { width: 100%; padding: 12px 15px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: #fff; font-size: 1rem; margin-bottom: 15px; outline: none; transition: border 0.3s; }
+  input:focus, select:focus, textarea:focus { border-color: #4ecdc4; }
+  select option { background: #203a43; color: #fff; }
+  textarea { resize: vertical; min-height: 80px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+  .chip { padding: 8px 16px; border-radius: 20px; background: rgba(255,255,255,0.1); cursor: pointer; border: 1px solid rgba(255,255,255,0.15); transition: all 0.2s; font-size: 0.9rem; }
+  .chip:hover, .chip.active { background: #4ecdc4; color: #0f2027; border-color: #4ecdc4; }
+  button { width: 100%; padding: 15px; border: none; border-radius: 10px; background: linear-gradient(90deg, #4ecdc4, #44a08d); color: #0f2027; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: transform 0.2s; }
+  button:hover { transform: translateY(-2px); }
+  button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+  #results { display: none; }
+  .post { background: rgba(0,0,0,0.3); border-radius: 12px; padding: 20px; margin-bottom: 15px; border-right: 4px solid #4ecdc4; position: relative; }
+  .post h3 { color: #4ecdc4; margin-bottom: 10px; font-size: 0.95rem; }
+  .post p { line-height: 1.8; white-space: pre-wrap; font-size: 1.05rem; }
+  .copy-btn { position: absolute; top: 12px; left: 12px; background: rgba(78,205,196,0.2); color: #4ecdc4; border: 1px solid #4ecdc4; padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+  .copy-btn:hover { background: #4ecdc4; color: #0f2027; }
+  .loading { text-align: center; padding: 30px; color: #a8d8ea; }
+  .spinner { display: inline-block; width: 30px; height: 30px; border: 3px solid rgba(255,255,255,0.3); border-top-color: #4ecdc4; border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error { background: rgba(255,100,100,0.15); border: 1px solid rgba(255,100,100,0.4); color: #ffb4b4; padding: 15px; border-radius: 10px; margin-top: 10px; }
+  .examples { font-size: 0.85rem; color: #a8d8ea; margin-top: 10px; line-height: 1.7; }
+  .examples strong { color: #4ecdc4; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>✍️ كاتب المحتوى العراقي</h1>
+    <p>منشورات فيسبوك وإنستغرام بلهجة عراقية خالصة — بدون تعقيد</p>
+  </header>
+
+  <div class="card">
+    <label>شنو نوع مشروعك؟</label>
+    <select id="businessType">
+      <option value="مطعم أو كافيه">🍽️ مطعم أو كافيه</option>
+      <option value="محل تجاري">🛍️ محل تجاري</option>
+      <option value="عيادة أو صيدلية">🏥 عيادة أو صيدلية</option>
+      <option value="صالون أو سبا">💇 صالون أو سبا</option>
+      <option value="شركة أو مكتب خدمات">🏢 شركة أو مكتب خدمات</option>
+      <option value="مدرسة أو دورة">📚 مدرسة أو دورة</option>
+      <option value="رياضة أو ترفيه">⚽ رياضة أو ترفيه</option>
+      <option value="عقار">🏠 عقار</option>
+      <option value="أخرى">✨ أخرى</option>
+    </select>
+
+    <label>شنو تريد تنشر؟ (اكتب الفكرة بجملة)</label>
+    <textarea id="topic" placeholder="مثال: عندنا عرض على عصير طبيعي هذا الأسبوع"></textarea>
+
+    <label>شنو نبرة المنشور؟</label>
+    <div class="chips" id="tones">
+      <div class="chip active" data-tone="ودود ومرح">😊 ودود ومرح</div>
+      <div class="chip" data-tone="جدي ومهني">💼 جدي ومهني</div>
+      <div class="chip" data-tone="مثير وحماسي">🔥 مثير وحماسي</div>
+      <div class="chip" data-tone="ساخر وخفيف">😂 ساخر وخفيف</div>
+      <div class="chip" data-tone="عاطفي وقصصي">❤️ عاطفي وقصصي</div>
+    </div>
+
+    <label>كم منشور تريد؟</label>
+    <select id="count">
+      <option value="3">3 منشورات</option>
+      <option value="5" selected>5 منشورات</option>
+      <option value="7">7 منشورات</option>
+    </select>
+
+    <button id="generateBtn" onclick="generatePosts()">🚀 اكتب لي المنشورات</button>
+  </div>
+
+  <div class="card" id="results">
+    <h2 style="margin-bottom: 15px; color: #4ecdc4;">منشوراتك جاهزة — انسخ اللي يعجبك</h2>
+    <div id="postsContainer"></div>
+  </div>
+
+  <div class="card">
+    <label>💡 شلون تستعمل هذا؟</label>
+    <div class="examples">
+      <strong>مثال 1:</strong> مشروعك كافيه — اكتب "افتتاح فرع جديد" → تحصل على 5 أساليب مختلفة للنشر.<br>
+      <strong>مثال 2:</strong> عندك عرض — اكتب "تخفيض 20% على القهوة" → منشورات تسويقية جاهزة.<br>
+      <strong>مثال 3:</strong> تريد تفاعل — اكتب "شنو رأيكم بالمنيو الجديد؟" → منشور يسأل ويشجع التعليقات.
+    </div>
+  </div>
+</div>
+
+<script>
+let selectedTone = 'ودود ومرح';
+
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    selectedTone = chip.dataset.tone;
+  });
+});
+
+async function generatePosts() {
+  const btn = document.getElementById('generateBtn');
+  const businessType = document.getElementById('businessType').value;
+  const topic = document.getElementById('topic').value.trim();
+  const count = parseInt(document.getElementById('count').value);
+
+  if (!topic) {
+    alert('اكتب شنو تريد تنشر أولاً');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'جاري الكتابة... ⏳';
+  document.getElementById('results').style.display = 'none';
+
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ businessType, topic, tone: selectedTone, count })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.error || 'خطأ بالطلب');
+
+    displayPosts(data.posts);
+    document.getElementById('results').style.display = 'block';
+  } catch (err) {
+    alert('صار خطأ: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🚀 اكتب لي المنشورات';
+  }
+}
+
+function displayPosts(posts) {
+  const container = document.getElementById('postsContainer');
+  container.innerHTML = '';
+
+  posts.forEach((post, i) => {
+    const div = document.createElement('div');
+    div.className = 'post';
+    div.innerHTML = `
+      <h3>منشور ${i + 1}</h3>
+      <button class="copy-btn" onclick="copyPost(this)">📋 انسخ</button>
+      <p>${escapeHtml(post)}</p>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function copyPost(btn) {
+  const text = btn.nextElementSibling.textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✅ انحفظ';
+    setTimeout(() => btn.textContent = '📋 انسخ', 2000);
+  });
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+</script>
+</body>
+</html>
