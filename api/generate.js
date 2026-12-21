@@ -67,7 +67,7 @@ export default async function handler(req, res) {
             { role: 'user', content: userPrompt }
           ],
           temperature: 0.85,
-          max_tokens: 2500
+          max_tokens: 1000
         })
       });
 

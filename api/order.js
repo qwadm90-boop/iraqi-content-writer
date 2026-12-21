@@ -110,7 +110,7 @@ export default async function handler(req, res) {
           { role: 'user', content: ORDER_USER_TEMPLATE.replace('{TRANSCRIPT}', transcript) }
         ],
         temperature: 0.1,
-        max_tokens: 1200
+        max_tokens: 900
       })
     });
 
