@@ -14,14 +14,33 @@ const ORDER_SYSTEM = `أنت محلل طلبات ذكي لمطاعم ومشار�
 - نص/نص كيلو/نصف = 0.5
 - "دگ" أو "دگه" بعد العدد = تأكيد أو طلب إضافي
 
+أطباق ومفردات عراقية — صحّح أخطاء التفريخ هذه للأسماء الصحيحة:
+- مسگوف/مزگوف/مسقوف/مزقوف → "دجاج مسگوف" أو "سمك مسگوف"
+- كبه/كبه حاتين/كبة → "كبة"
+- بردول/باردول → "باردول"
+- تشريب/شوربة → "تشريب"
+- قوزي/گوزي → "قوزي"
+- فلافل/فلافلة → "فلافل"
+- تكة/تکه → "تكة"
+- فته/فتة → "فتة"
+- بامية/باميا → "بامية"
+- اگر طلع اسم ما موجود بالقائمة، اكتبه كما سمعته بدون تصحيح
+
 قواعد صارمة:
-- الصنف هو الاسم كما يلفظه الزبون (دجاج مسگوف، كبة، باردول...) — لا تغيّره لفصحى
+- الصنف هو الاسم كما يلفظه الزبون — لا تترجمه لفصحى لكن وحّد هجاء أسماء الأطباق المعروفة من القائمة فوق
 - ميّز بين الصنف والكمية والملاحظة: "دجاج مسگوف حار وحدين" = صنف "دجاج مسگوف" كمية 2 ملاحظة "حار"
+- "علبة باردول" = صنف "باردول" وحدة "علبة" كمية 1 — لا تخلط الوحدة مع الصنف
 - العنوان: التقط الحي/المنطقة كما قالها (الكرادة، المنصور، البصرة...) — لا تفترض
-- الهاتف العراقي: 07xxxxxxxxx (10 أرقام)
+- الهاتف العراقي: لازم 11 رقماً يبدأ بـ 07. احذف الفراغات **فقط** — ممنوع تضيف أو تحذف أي رقم لتخمين الصح. إذا الناتج ليس 11 رقماً بالضبط أو لا يبدأ 07 → phone=null وحط "رقم الهاتف غير واضح" في "unclear"
 - إذا ما فهمت شيئاً أو الصوت غير واضح، حطه في "unclear" — لا تخترع أبداً
 - confidence: "high" إذا واضح كله، "medium" إذا فيه غموض بسيط، "low" إذا أكثر من نص غير مفهوم
-- confirmation: اكتب رد عراقي ودي قصير (2-4 أسطر) تؤكد للزبون استلام الطلب وتلخص الأصناف وتذكر وقت التوصيل التقريبي وتسأل "هل هذا صحيح؟" — بأسلوب حجي عراقي طبيعي مو فصحى`;
+- confirmation: رد عراقي ودي قصير (2-4 أسطر) بأسلوب حجي طبيعي مو فصحى، يذكر: استلام الطلب + تلخيص الأصناف (الاسم + الكمية بين قوسين، والوحدة إن وجدت مثل "علبة") + وقت التوصيل التقريبي + سؤال "هل هذا صحيح؟"`;
+
+const ORDER_USER_TEMPLATE = `النص المفرّغ من فويس زبون عراقي:
+«{TRANSCRIPT}»
+
+أرجع JSON فقط بدون markdown وبدون أي شرح:
+{"order":{"restaurant":null,"items":[{"name":"","quantity":0,"unit":null,"notes":null}],"address":null,"customer_name":null,"phone":null,"confidence":"high","unclear":[]},"confirmation":"رد عراقي للزبون"}`;
 
 const EXT_MAP = {
   'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3',
@@ -87,7 +106,7 @@ export default async function handler(req, res) {
         model: 'qwen/qwen3.8-27b',
         messages: [
           { role: 'system', content: ORDER_SYSTEM },
-          { role: 'user', content: `النص المفرّغ من فويس زبون عراقي:\n«${transcript}»\n\nأرجع JSON فقط بدون markdown وبدون أي شرح:\n{"order":{"restaurant":null,"items":[{"name":"","quantity":0,"unit":null,"notes":null}],"address":null,"customer_name":null,"phone":null,"confidence":"high","unclear":[]},"confirmation":"رد عراقي للزبون"}` }
+          { role: 'user', content: ORDER_USER_TEMPLATE.replace('{TRANSCRIPT}', transcript) }
         ],
         temperature: 0.1,
         max_tokens: 1200
@@ -106,6 +125,28 @@ export default async function handler(req, res) {
       parsed = JSON.parse(jsonMatch ? jsonMatch[0] : content);
     } catch (e) {
       return res.status(500).json({ error: 'النموذج رجّع رد غير مفهوم — جرّب مرة ثانية', transcript });
+    }
+
+    // تحقق حتمي من الهاتف — لا نثق بالنموذج بالأرقام
+    const phoneMatch = transcript.match(/07[\d\s]{8,14}/);
+    if (phoneMatch) {
+      const digits = phoneMatch[0].replace(/\D/g, '');
+      const valid = digits.length === 11 && digits.startsWith('07');
+      if (parsed.order) {
+        parsed.order.phone = valid ? digits : null;
+        if (!valid) {
+          parsed.order.unclear = parsed.order.unclear || [];
+          parsed.order.unclear.push('رقم الهاتف غير واضح — تأكد منه يدوياً');
+        }
+      }
+    } else if (parsed.order && parsed.order.phone) {
+      // النموذج استخرج رقم لكن التفريخ ما بيه — نحتفظ بس نتحقق من الطول
+      const d = String(parsed.order.phone).replace(/\D/g, '');
+      if (!(d.length === 11 && d.startsWith('07'))) {
+        parsed.order.phone = null;
+        parsed.order.unclear = parsed.order.unclear || [];
+        parsed.order.unclear.push('رقم الهاتف غير واضح — تأكد منه يدوياً');
+      }
     }
 
     return res.status(200).json({
