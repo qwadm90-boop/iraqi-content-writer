@@ -139,6 +139,7 @@
 
     <div class="actions">
       <button class="btn-primary" onclick="copyConfirm()">📋 انسخ رد الزبون</button>
+      <button class="btn-secondary" onclick="copyOrderText()">🧾 نسخ الطلب نصاً</button>
       <button class="btn-secondary" onclick="resetAll()">🎙️ فويس جديد</button>
     </div>
   </div>
@@ -374,6 +375,31 @@ function copyConfirm() {
   navigator.clipboard.writeText(document.getElementById('confirmText').textContent).then(() => {
     alert('انحفظ — الصقه بالواتساب للزبون');
   });
+}
+
+function copyOrderText() {
+  // يبني نص عادي من القيم الحالية للحقول (مو من الـ inputs مباشرة)
+  const lines = [];
+  const rest = document.getElementById('fRestaurant').value;
+  if (rest) lines.push('المطعم: ' + rest);
+  document.querySelectorAll('#itemsBody tr').forEach(tr => {
+    const inputs = tr.querySelectorAll('input');
+    const name = inputs[0]?.value.trim();
+    if (!name) return;
+    const qty = inputs[1]?.value;
+    const unit = inputs[2]?.value.trim();
+    const notes = inputs[3]?.value.trim();
+    let line = `- ${name} × ${qty}${unit ? ' ' + unit : ''}`;
+    if (notes) line += ` (${notes})`;
+    lines.push(line);
+  });
+  const addr = document.getElementById('fAddress').value;
+  const name = document.getElementById('fName').value;
+  const phone = document.getElementById('fPhone').value;
+  if (addr) lines.push('العنوان: ' + addr);
+  if (name) lines.push('الاسم: ' + name);
+  if (phone) lines.push('الهاتف: ' + phone);
+  navigator.clipboard.writeText(lines.join('\n')).then(() => alert('انحفظ الطلب كنص — الصقه لأي مكان'));
 }
 
 function resetAll() {

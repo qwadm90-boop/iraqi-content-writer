@@ -142,7 +142,7 @@ export default async function handler(req, res) {
         model: 'qwen/qwen3.8-27b',
         messages: [
           { role: 'system', content: ORDER_SYSTEM },
-          { role: 'user', content: ORDER_USER_TEMPLATE.replace('{TRANSCRIPT}', transcript) }
+          { role: 'user', content: ORDER_USER_TEMPLATE.replace('{TRANSCRIPT}', transcript) + (restaurant ? `\n\nملاحظة: هذا الطلب موجه لمطعم اسمه "${restaurant.name}" — استخدم هذا الاسم في حقل restaurant وفي رد الزبون.` : '') }
         ],
         temperature: 0.1,
         max_tokens: 900
@@ -161,6 +161,11 @@ export default async function handler(req, res) {
       parsed = JSON.parse(jsonMatch ? jsonMatch[0] : content);
     } catch (e) {
       return res.status(500).json({ error: 'النموذج رجّع رد غير مفهوم — جرّب مرة ثانية', transcript });
+    }
+
+    // اسم المطعمKnown من الرابط يتجاوز أي شيء بالـ transcript
+    if (restaurant && parsed.order) {
+      parsed.order.restaurant = restaurant.name;
     }
 
     // ضبط الثقة بشكل حتمي — الطلبات المعقدة ما تكون "high" أبداً

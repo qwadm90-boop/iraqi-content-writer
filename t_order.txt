@@ -1,0 +1,63 @@
+{
+"order": {
+"restaurant": null,
+"items": [
+{
+"name": "هاك عادينا",
+"quantity": 2,
+"unit": null,
+"notes": null
+},
+{
+"name": "عرايس لحم",
+"quantity": 1,
+"unit": null,
+"notes": null
+},
+{
+"name": "بافلو",
+"quantity": 1,
+"unit": null,
+"notes": null
+},
+{
+"name": "لبن",
+"quantity": 3,
+"unit": null,
+"notes": null
+},
+{
+"name": "كولا",
+"quantity": 4,
+"unit": null,
+"notes": null
+},
+{
+"name": "بيبسي",
+"quantity": 2,
+"unit": null,
+"notes": null
+},
+{
+"name": "مقبلات",
+"quantity": 1,
+"unit": null,
+"notes": null
+},
+{
+"name": "سلاطة سيزر",
+"quantity": 1,
+"unit": null,
+"notes": null
+}
+],
+"address": "كربلاء، حي الامامين",
+"customer_name": null,
+"phone": "07716804895",
+"confidence": "medium",
+"unclear": [
+"اسم المطعم غير واضح (هاك عادينا؟)"
+]
+},
+"confirmation": "وعليكم السلام، استلمنا طلبك: هاك عادينا (2)، عرايس لحم (1)، بافلو (1)، لبن (3)، كولا (4)، بيبسي (2)، مقبلات (1)، وسلاطة سيزر (1). التوصيل لكربلاء حي الامامين خلال 30-40 دقيقة. هل هذا صحيح؟"
+}
